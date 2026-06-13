@@ -1,95 +1,171 @@
-# 🎧 Binge docs
+# Binge Docs
 
-Turn your favorite documentation into your personal podcast! 📚➡️🎵
+Listen to official documentation directly from your terminal.
 
-This magical tool converts markdown files to speech using the Kokoro TTS engine. It's like having a personal narrator for all your docs - perfect for learning on the go, during commutes, or when you just want to give your eyes a break! 
-
-The tool automatically cleans markdown content to remove all the techy bits that would make your TTS sound like a robot having a syntax error. 🤖✨
-
-## 🎥 See It In Action
-
-https://x.com/VectorQl/status/1941400473552183762
-
-*Watch the magic happen - from boring markdown to beautiful audio!*
-
-> **🌟 Sneak Peek**: The demo video shows the complete workflow of converting FastAPI documentation to speech, including the cleaning process and audio generation. It's like watching a documentary about documentation transformation!
-
-## 📁 The Cast & Crew
-
-- `md_to_speech.py` - The star of the show! Python script that handles markdown cleaning and TTS conversion
-- `.sh` - Your friendly shell script wrapper for easy one-liner magic
-
-## 🚀 Ready to Binge?
-
-### Quick Start (Because who has time to read?)
 ```bash
-# Convert any markdown file (we'll name it for you!)
-./.sh path/to/file.md
-
-# Want to name your masterpiece?
-./.sh path/to/file.md my_awesome_podcast.wav
-
-# Feeling fancy with different voices?
-./.sh path/to/file.md output_audio.wav af_sky en
+binge-docs fastapi
+binge-docs typer
 ```
 
-### Real Examples (From the wild!)
+Choose a built-in documentation source, search for a page, and start
+listening. Binge Docs downloads the selected official page, removes visual
+content such as code blocks and tables, and streams the remaining prose
+through Kokoro.
+
+## Requirements
+
+- Python 3.10 through 3.13
+- An internet connection for the first catalog, page, and model downloads
+- A working audio output device
+- PortAudio when required by your operating system
+
+On Debian or Ubuntu, install PortAudio before installing Binge Docs:
+
 ```bash
-# Turn FastAPI docs into your commute companion
-./.sh fastapi/docs/en/docs/tutorial/path-params-numeric-validations.md
-
-# Create your own tutorial series
-./.sh fastapi/docs/en/docs/tutorial/path-params-numeric-validations.md tutorial.wav
-
-# Switch up the voice for variety
-./.sh docs/tutorial.md tutorial.wav af_bella a
+sudo apt-get install portaudio19-dev
 ```
 
-### 🎛️ Command Line Options (Your controls)
+## Install
 
-1. `markdown_file` (required) - Path to your markdown treasure to convert
-2. `output_file` (optional) - Name your audio masterpiece (we'll auto-generate if you're feeling lazy)
-3. `voice` (optional) - Pick your narrator (default: af_heart - they're lovely!)
-4. `lang_code` (optional) - Language code for TTS (default: a for auto-magic detection)
+Clone this repository and install it with `uv`:
 
-### 🎭 Voice Cast (Pick your narrator!)
-- `af_heart` (default) - The reliable friend
-- `af_sky` - Dreamy and smooth
-- `af_bella` - Elegant and clear
-- `af_sarah` - Warm and friendly
-- And many more voices waiting to tell your story...
+```bash
+uv tool install .
+```
 
-## 🧹 The Magic Cleanup (What we sweep under the rug)
+For local development:
 
-Our intelligent script automatically declutters your markdown so your ears don't have to suffer through:
+```bash
+uv sync
+uv run binge-docs --help
+```
 
-- 🔢 Markdown headers (`#`, `##`, etc.) - keeps the juicy text, ditches the hashtags
-- 💻 Code blocks (` ``` `) - because nobody wants to hear "backtick backtick backtick"
-- 🔤 Inline code (`` ` ``) - saves you from robotic spelling sessions
-- ⚡ FastAPI-specific embedded code references (`{* ... *}`) - no more cryptic curly braces
-- 🏷️ HTML tags and abbreviations - clean, readable content only
-- 🔗 Markdown links - keeps the text, loses the messy URLs
-- ✨ Markdown emphasis (`*`, `**`, `_`, `__`) - the meaning stays, the asterisks go bye-bye
-- 🚫 Problematic characters (`\`, `/`, `|`, etc.) - no more TTS hiccups
-- 💬 Comment blocks (`/// ... ///`) - internal notes stay internal
-- 📊 Markdown tables - because tables sound terrible when read aloud
-- 🎵 Special characters that make TTS sound like a confused robot
+The first playback downloads approximately 120 MB of Kokoro model files into
+your operating system's user cache.
 
-## 🎬 What to Expect (The behind-the-scenes show)
+## Built-In Sources
 
-When you run the script, you'll get a front-row seat to the magic:
-- 📏 Original vs cleaned text lengths (see the transformation!)
-- 👀 Preview of your cleaned text (sneak peek of what gets narrated)
-- 🎵 Processing progress for each audio chunk (watch the magic happen)
-- 📋 Final audio file stats (duration, file size, and all the good stuff)
+Binge Docs currently ships with:
 
-## 🛠️ What You Need (The usual suspects)
+- FastAPI via `binge-docs fastapi`
+- Typer via `binge-docs typer`
 
-- Python 3.x (the brain of the operation)
-- Kokoro TTS library (the voice actor)
-- soundfile library (the recording engineer)
-- numpy library (the math wizard)
+## Choose A Page
 
-## 🎯 Battle-Tested Results
+Start the interactive FastAPI browser:
 
-Successfully converted FastAPI documentation into a smooth 251-second audio journey! From dense technical docs to an engaging audio experience - that's the power of binge-worthy documentation! 🎧✨ 
+```bash
+binge-docs fastapi
+```
+
+Or browse Typer:
+
+```bash
+binge-docs typer
+```
+
+First choose a section such as Tutorial, Advanced, Deployment, How-To, or
+Reference. Typer uses sections such as Features, Learn, Reference, Resources,
+About, and Release Notes. Then type in the page picker to filter the available
+pages.
+
+During playback:
+
+- Press `space` to pause or resume
+- Press `+` or `-` to change speed for upcoming audio
+- Press `q` to stop cleanly
+- Press `Ctrl+C` to force stop
+
+## Open A Page Directly
+
+Skip the menus with a page slug:
+
+```bash
+binge-docs fastapi --page tutorial/first-steps
+binge-docs typer --page tutorial/first-steps
+```
+
+A full official URL also works:
+
+```bash
+binge-docs fastapi \
+  --page https://fastapi.tiangolo.com/tutorial/first-steps/
+
+binge-docs typer \
+  --page https://typer.tiangolo.com/tutorial/first-steps/
+```
+
+Direct page selection is required when the command is run without an
+interactive terminal.
+
+## Voice And Speed
+
+Use a supported US or UK English voice:
+
+```bash
+binge-docs fastapi \
+  --page tutorial/first-steps \
+  --voice bf_emma \
+  --speed 1.2
+
+binge-docs typer \
+  --page tutorial/first-steps \
+  --voice bf_emma \
+  --speed 1.2
+```
+
+List all supported voices:
+
+```bash
+binge-docs voices
+```
+
+Playback speed must be between `0.5` and `2.0`. The default voice is
+`af_heart`, and the default speed is `1.0`.
+
+## Model Setup
+
+Models download automatically on first playback. To download them in advance
+or verify and repair existing files, run:
+
+```bash
+binge-docs setup
+```
+
+Downloads are pinned and verified with SHA-256 checksums before use.
+
+## Offline Behavior
+
+Each built-in source keeps its own catalog and page cache for 24 hours. After
+that, Binge Docs tries to refresh the cached content. If the refresh fails, it
+uses the stale copy and displays an offline warning.
+
+A page that has never been opened cannot be played offline.
+
+## What Gets Read
+
+Binge Docs reads:
+
+- Headings
+- Paragraphs
+- Lists and blockquotes
+- Notes, tips, and warnings
+- Link labels and inline code
+
+It skips:
+
+- Navigation and page metadata
+- Code blocks and terminal output
+- Tables and images
+- Duplicate tab variants
+- Scripts and visual controls
+
+## Commands
+
+```text
+binge-docs fastapi [--page PAGE] [--voice VOICE] [--speed SPEED]
+binge-docs typer [--page PAGE] [--voice VOICE] [--speed SPEED]
+binge-docs voices
+binge-docs setup
+binge-docs --version
+```
