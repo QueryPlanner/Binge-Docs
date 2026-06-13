@@ -375,6 +375,9 @@ def _listen_for_playback_input_posix(
                 continue
 
             key = sys.stdin.read(1)
+            if not key:
+                playback_controller.request_stop()
+                break
             _handle_playback_key(key, playback_controller)
     finally:
         termios.tcsetattr(file_descriptor, termios.TCSADRAIN, original_terminal_settings)
