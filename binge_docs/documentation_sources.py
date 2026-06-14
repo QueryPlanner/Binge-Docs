@@ -94,7 +94,9 @@ class MkDocsSource:
 
         try:
             pages = parse_sitemap(fetched_sitemap.content, self.base_url, self.url_policy)
-        except (ElementTree.ParseError, UnicodeDecodeError, ValueError) as error:
+        except (ElementTree.ParseError, LookupError, ValueError) as error:
+            if cached_pages is not None:
+                return CatalogResult(cached_pages, used_stale_cache=True)
             raise CatalogError(
                 f"The sitemap at {sitemap_url} could not be understood."
             ) from error
@@ -233,7 +235,7 @@ def parse_sitemap(
 ) -> tuple[DocumentationPage, ...]:
     """Parse canonical pages from a MkDocs sitemap."""
 
-    root = ElementTree.fromstring(content.decode("utf-8"))
+    root = ElementTree.fromstring(content)
     pages: list[DocumentationPage] = []
     seen_urls: set[str] = set()
 
@@ -247,7 +249,10 @@ def parse_sitemap(
         if page_url in seen_urls:
             continue
 
-        relative_path = relative_page_path(page_url, base_url)
+        try:
+            relative_path = relative_page_path(page_url, base_url)
+        except ValueError:
+            continue
         pages.append(page_from_url(page_url, relative_path))
         seen_urls.add(page_url)
 
@@ -309,7 +314,11 @@ def resolve_page_slug(page_reference: str, base_url: str, policy: URLPolicy) -> 
     if reference == "/":
         candidate = base_url
     else:
-        candidate = reference if "://" in reference else urljoin(base_url, reference)
+        parsed_reference = urlparse(reference)
+        if parsed_reference.scheme or parsed_reference.netloc:
+            candidate = reference
+        else:
+            candidate = urljoin(base_url, reference.lstrip("/"))
     try:
         page_url = policy.validate_url(candidate)
     except ValueError as error:

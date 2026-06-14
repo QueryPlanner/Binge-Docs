@@ -87,6 +87,8 @@ def test_url_policy_validates_and_normalizes_urls() -> None:
         ("https://evil.example.com/guide/start/", ("/guide/",)),
         ("https://docs.example.com/private/start/", ("/guide/",)),
         ("https://docs.example.com/guide/%2e%2e/secret/", ("/guide/",)),
+        ("https://docs.example.com/guide\\secret/", ("/guide/",)),
+        ("https://docs.example.com/guide/%5Csecret/", ("/guide/",)),
     ],
 )
 def test_url_policy_rejects_invalid_urls(url: str, allowed_prefixes: tuple[str, ...]) -> None:

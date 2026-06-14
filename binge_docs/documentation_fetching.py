@@ -196,6 +196,8 @@ def normalize_path(path: str) -> str:
     """Normalize a path and reject traversal or dot segments."""
 
     decoded_path = unquote(path or "/")
+    if "\\" in decoded_path:
+        raise ValueError("Documentation paths cannot contain backslashes.")
     if not decoded_path.startswith("/"):
         decoded_path = f"/{decoded_path}"
 

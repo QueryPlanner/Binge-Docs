@@ -84,6 +84,8 @@ def test_normalize_base_url_and_source_metadata(tmp_path) -> None:
         "https://docs.example.com/?q=1",
         "https://docs.example.com/#intro",
         "https://docs.example.com/%2e%2e/private/",
+        "https://docs.example.com/guide\\private/",
+        "https://docs.example.com/guide/%5Cprivate/",
     ],
 )
 def test_normalize_base_url_rejects_invalid_urls(url: str) -> None:
@@ -129,8 +131,50 @@ def test_parse_sitemap_rejects_bad_or_empty_documents() -> None:
         parse_sitemap(b"<broken>", "https://docs.example.com/guide/", policy)
     with pytest.raises(ValueError):
         parse_sitemap(b"<urlset />", "https://docs.example.com/guide/", policy)
-    with pytest.raises(UnicodeDecodeError):
+    with pytest.raises(ElementTree.ParseError):
         parse_sitemap(b"\xff", "https://docs.example.com/guide/", policy)
+    with pytest.raises(LookupError):
+        parse_sitemap(
+            b'<?xml version="1.0" encoding="unknown" ?><urlset />',
+            "https://docs.example.com/guide/",
+            policy,
+        )
+
+
+def test_parse_sitemap_honors_declared_encoding() -> None:
+    base_url = "https://docs.example.com/guide/"
+    policy = URLPolicy(
+        allowed_origins=("https://docs.example.com",),
+        allowed_path_prefixes=("/guide/",),
+    )
+    sitemap = (
+        '<?xml version="1.0" encoding="ISO-8859-1"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        "<url><loc>https://docs.example.com/guide/caf\xe9/</loc></url>"
+        "</urlset>"
+    ).encode("iso-8859-1")
+
+    pages = parse_sitemap(sitemap, base_url, policy)
+
+    assert pages[0].slug == "caf\xe9"
+
+
+def test_parse_sitemap_skips_urls_outside_base_path() -> None:
+    base_url = "https://docs.example.com/guide/"
+    policy = URLPolicy(
+        allowed_origins=("https://docs.example.com",),
+        allowed_path_prefixes=("/",),
+    )
+    sitemap = b"""
+    <urlset>
+      <url><loc>https://docs.example.com/other/</loc></url>
+      <url><loc>https://docs.example.com/guide/valid/</loc></url>
+    </urlset>
+    """
+
+    pages = parse_sitemap(sitemap, base_url, policy)
+
+    assert tuple(page.slug for page in pages) == ("valid",)
 
 
 def test_source_loads_and_caches_catalog(tmp_path) -> None:
@@ -151,7 +195,7 @@ def test_source_loads_and_caches_catalog(tmp_path) -> None:
     assert fetcher.calls == [sitemap_url]
 
 
-def test_source_uses_stale_catalog_only_for_download_failures(tmp_path) -> None:
+def test_source_uses_stale_catalog_for_download_and_parse_failures(tmp_path) -> None:
     sitemap_url = "https://docs.example.com/guide/sitemap.xml"
     cache = WebCache(cache_dir=tmp_path, ttl_seconds=1)
     source = MkDocsSource(
@@ -159,7 +203,7 @@ def test_source_uses_stale_catalog_only_for_download_failures(tmp_path) -> None:
         cache=cache,
         fetcher=StubFetcher({sitemap_url: SITEMAP}),
     )
-    source.load_catalog()
+    cached_pages = source.load_catalog().pages
 
     snapshot_path = source._catalog_snapshot_path()
     os.utime(snapshot_path, (1, 1))
@@ -167,9 +211,18 @@ def test_source_uses_stale_catalog_only_for_download_failures(tmp_path) -> None:
     source.fetcher = StubFetcher({sitemap_url: OSError("offline")})
     assert source.load_catalog().used_stale_cache
 
-    source.fetcher = StubFetcher({sitemap_url: b"<broken>"})
-    with pytest.raises(CatalogError):
-        source.load_catalog()
+    snapshot_content = snapshot_path.read_bytes()
+    invalid_sitemaps = (
+        b"<broken>",
+        b'<?xml version="1.0" encoding="unknown" ?><urlset />',
+        b"<urlset />",
+    )
+    for invalid_sitemap in invalid_sitemaps:
+        source.fetcher = StubFetcher({sitemap_url: invalid_sitemap})
+        parse_fallback = source.load_catalog()
+        assert parse_fallback.used_stale_cache
+        assert parse_fallback.pages == cached_pages
+        assert snapshot_path.read_bytes() == snapshot_content
 
 
 def test_source_reports_catalog_download_and_encoding_failures(tmp_path) -> None:
@@ -178,7 +231,10 @@ def test_source_reports_catalog_download_and_encoding_failures(tmp_path) -> None
     with pytest.raises(CatalogError):
         source.load_catalog()
 
-    source = make_source(tmp_path / "utf8", {sitemap_url: b"\xff"})
+    source = make_source(
+        tmp_path / "encoding",
+        {sitemap_url: b'<?xml version="1.0" encoding="unknown" ?><urlset />'},
+    )
     with pytest.raises(CatalogError):
         source.load_catalog()
 
@@ -295,10 +351,13 @@ def test_page_helpers_cover_home_nested_and_invalid_references() -> None:
     assert title_from_segment("first_steps.html") == "First Steps"
     assert page_from_url(base_url, "").title == "Home"
     assert resolve_page_slug("tutorial/page", base_url, policy) == "tutorial/page"
+    assert resolve_page_slug("/tutorial/page", base_url, policy) == "tutorial/page"
     assert resolve_page_slug(base_url, base_url, policy) == "/"
     assert resolve_page_slug("/", base_url, policy) == "/"
 
     with pytest.raises(PageError):
         resolve_page_slug("", base_url, policy)
+    with pytest.raises(PageError):
+        resolve_page_slug("//evil.example.com/page/", base_url, policy)
     with pytest.raises(PageError):
         resolve_page_slug("https://docs.example.com/guidebook/page/", base_url, policy)
