@@ -13,6 +13,10 @@ class PageError(BingeDocsError):
     """Raised when a documentation page cannot be loaded or parsed."""
 
 
+class SourceError(BingeDocsError):
+    """Raised when a documentation source URL is invalid."""
+
+
 class ModelError(BingeDocsError):
     """Raised when speech model assets cannot be prepared."""
 

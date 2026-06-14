@@ -27,11 +27,9 @@ from rich.table import Table
 
 from binge_docs import __version__
 from binge_docs.documentation_sources import (
-    FASTAPI_SOURCE,
-    TYPER_SOURCE,
     CatalogResult,
     DocumentationPage,
-    DocumentationSource,
+    MkDocsSource,
 )
 from binge_docs.errors import BingeDocsError
 from binge_docs.model_store import ModelPaths, ModelStore
@@ -47,7 +45,7 @@ from binge_docs.speech import (
 
 app = typer.Typer(
     name="binge-docs",
-    help="Choose official documentation and listen from your terminal.",
+    help="Choose a deployed MkDocs site and listen from your terminal.",
     no_args_is_help=True,
     add_completion=True,
 )
@@ -78,14 +76,18 @@ def main(
     """Stream official documentation as speech."""
 
 
-@app.command("fastapi")
-def fastapi_command(
+@app.command()
+def listen(
+    mkdocs_url: Annotated[
+        str,
+        typer.Argument(help="HTTPS root URL of a deployed MkDocs site."),
+    ],
     page: Annotated[
         str | None,
         typer.Option(
             "--page",
             "-p",
-            help="Page slug or full fastapi.tiangolo.com URL.",
+            help="Page path or full URL within the MkDocs site.",
         ),
     ] = None,
     voice: Annotated[
@@ -97,47 +99,17 @@ def fastapi_command(
         typer.Option("--speed", "-s", help="Playback speed from 0.5 to 2.0."),
     ] = 1.0,
 ) -> None:
-    """Choose and stream one page from the official FastAPI documentation."""
+    """Choose and stream one page from a deployed MkDocs site."""
 
-    _stream_source_command(
-        FASTAPI_SOURCE,
-        page=page,
-        voice=voice,
-        speed=speed,
-    )
-
-
-@app.command("typer")
-def typer_command(
-    page: Annotated[
-        str | None,
-        typer.Option(
-            "--page",
-            "-p",
-            help="Page slug or full typer.tiangolo.com URL.",
-        ),
-    ] = None,
-    voice: Annotated[
-        str,
-        typer.Option("--voice", "-v", help="Kokoro US or UK English voice."),
-    ] = DEFAULT_VOICE,
-    speed: Annotated[
-        float,
-        typer.Option("--speed", "-s", help="Playback speed from 0.5 to 2.0."),
-    ] = 1.0,
-) -> None:
-    """Choose and stream one page from the official Typer documentation."""
-
-    _stream_source_command(
-        TYPER_SOURCE,
-        page=page,
-        voice=voice,
-        speed=speed,
-    )
+    try:
+        source = MkDocsSource(mkdocs_url)
+    except BingeDocsError as error:
+        _exit_with_error(str(error))
+    _stream_source_command(source, page=page, voice=voice, speed=speed)
 
 
 def _stream_source_command(
-    source: DocumentationSource,
+    source: MkDocsSource,
     *,
     page: str | None,
     voice: str,
@@ -405,5 +377,5 @@ def _handle_playback_key(key: str, playback_controller: PlaybackController) -> N
         console.print("[yellow]Stopping playback...[/yellow]")
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":  # pragma: no cover
     app()

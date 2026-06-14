@@ -239,7 +239,7 @@ def _split_paragraph(paragraph: str) -> list[str]:
             segments.append(current_segment)
         current_segment = sentence
 
-    if current_segment:
+    if current_segment:  # pragma: no branch
         segments.append(current_segment)
 
     return segments
@@ -267,7 +267,7 @@ def _merge_segments_for_streaming(segments: list[str]) -> list[str]:
         merged_segments.append(current_batch)
         current_batch = segment
 
-    if current_batch:
+    if current_batch:  # pragma: no branch
         merged_segments.append(current_batch)
 
     return merged_segments
