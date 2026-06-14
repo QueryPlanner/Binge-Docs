@@ -1,6 +1,6 @@
 # Binge Docs 🎧
 
-Listen to official FastAPI and Typer documentation from your terminal.
+Listen to deployed MkDocs documentation from your terminal.
 Binge Docs removes visual content, then streams the useful prose through
 Kokoro.
 
@@ -30,24 +30,26 @@ The first playback downloads about 120 MB of Kokoro model files.
 
 ## 📚 Listen
 
-Browse a built-in source interactively:
+Browse any deployed MkDocs site interactively:
 
 ```bash
-binge-docs fastapi
-binge-docs typer
+binge-docs listen https://fastapi.tiangolo.com/
+binge-docs listen https://doughayden.github.io/agent-foundation/
 ```
 
-Open a page directly with a slug or official URL:
+Open a page directly with a relative path or full URL:
 
 ```bash
-binge-docs fastapi --page tutorial/first-steps
-binge-docs typer --page https://typer.tiangolo.com/tutorial/first-steps/
+binge-docs listen https://sqlmodel.tiangolo.com/ --page tutorial/
+binge-docs listen https://typer.tiangolo.com/ \
+  --page https://typer.tiangolo.com/tutorial/first-steps/
 ```
 
 Use `--voice` and `--speed` to customize playback:
 
 ```bash
-binge-docs fastapi --page tutorial/first-steps --voice bf_emma --speed 1.2
+binge-docs listen https://fastapi.tiangolo.com/ \
+  --page tutorial/first-steps/ --voice bf_emma --speed 1.2
 ```
 
 Speed must be between `0.5` and `2.0`. Defaults are `af_heart` and `1.0`.
@@ -62,8 +64,7 @@ Speed must be between `0.5` and `2.0`. Defaults are `af_heart` and `1.0`.
 ## 🛠️ Commands
 
 ```text
-binge-docs fastapi [--page PAGE] [--voice VOICE] [--speed SPEED]
-binge-docs typer [--page PAGE] [--voice VOICE] [--speed SPEED]
+binge-docs listen MKDOCS_URL [--page PAGE] [--voice VOICE] [--speed SPEED]
 binge-docs voices
 binge-docs setup
 binge-docs --version
